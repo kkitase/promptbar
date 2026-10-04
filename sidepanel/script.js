@@ -172,9 +172,10 @@ function setupEventListeners() {
     if (previewingPromptId) copyToClipboard(previewingPromptId);
   });
   elements.previewEditBtn.addEventListener("click", () => {
-    if (previewingPromptId) {
+    const idToEdit = previewingPromptId;
+    if (idToEdit) {
       closePreviewModal();
-      openEditModal(previewingPromptId);
+      openEditModal(idToEdit);
     }
   });
 
