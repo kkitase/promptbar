@@ -232,17 +232,28 @@ async function handleImport(e) {
       return;
     }
 
-    // IDがないプロンプトにIDを付与、既存IDとの重複を避ける
+    // タイトルと本文が文字列でない項目は除外する
+    importedPrompts = importedPrompts.filter(
+      (p) =>
+        p && typeof p.title === "string" && typeof p.body === "string",
+    );
+    importedTags = Array.isArray(importedTags)
+      ? importedTags.filter((t) => typeof t === "string")
+      : [];
+
+    // IDがない・文字列でないプロンプトにIDを付与、既存IDとの重複を避ける
     const existingIds = new Set(prompts.map((p) => p.id));
     for (const p of importedPrompts) {
-      if (!p.id || existingIds.has(p.id)) {
+      if (typeof p.id !== "string" || !p.id || existingIds.has(p.id)) {
         p.id = generateId();
       }
       existingIds.add(p.id);
       if (!p.createdAt) p.createdAt = Date.now();
       if (!p.updatedAt) p.updatedAt = Date.now();
       if (p.favorite === undefined) p.favorite = false;
-      if (!Array.isArray(p.tags)) p.tags = [];
+      p.tags = Array.isArray(p.tags)
+        ? p.tags.filter((t) => typeof t === "string")
+        : [];
     }
 
     prompts = [...prompts, ...importedPrompts];
@@ -328,12 +339,8 @@ function renderPrompts() {
         (prompt.tags && prompt.tags.includes(currentFilter));
       return matchesSearch && matchesTag;
     })
-    // お気に入りを先に、その後最近追加順でソート
-    .sort((a, b) => {
-      if (a.favorite && !b.favorite) return -1;
-      if (!a.favorite && b.favorite) return 1;
-      return (b.createdAt || 0) - (a.createdAt || 0);
-    });
+    // お気に入りを先に、それ以外は配列の順（新規は先頭に追加、ドラッグで並び替え）
+    .sort((a, b) => Number(!!b.favorite) - Number(!!a.favorite));
 
   if (filtered.length === 0) {
     elements.promptList.innerHTML = "";
@@ -628,10 +635,12 @@ async function copyToClipboard(promptId) {
 }
 
 // トースト表示
+let toastTimer = null;
 function showToast(message) {
   elements.toastMessage.textContent = message;
   elements.toast.classList.add("show");
-  setTimeout(() => {
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
     elements.toast.classList.remove("show");
   }, 2000);
 }
